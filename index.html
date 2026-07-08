@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NU Botany CGPA Calculator</title>
+    
+    <!-- 📄 Static browser PDF extraction framework -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+    </script>
+    
     <style>
         /* CSS Variables for Day/Night Theming */
         :root {
@@ -24,7 +31,7 @@
             --glow-dept: #d84315;
             --glow-dept-bg: rgba(255,255,255,0.6);
             --shadow-color: rgba(0, 50, 0, 0.15);
-            --cred-color: #d32f2f; /* Deep vibrant red for Day */
+            --cred-color: #d32f2f;
         }
 
         /* Dark Mode Variables */
@@ -46,7 +53,7 @@
             --glow-dept: #ffccbc;
             --glow-dept-bg: rgba(0,0,0,0.4);
             --shadow-color: rgba(0, 0, 0, 0.4);
-            --cred-color: #ff5252; /* Bright glowing red for Night */
+            --cred-color: #ff5252;
         }
 
         body {
@@ -62,367 +69,138 @@
             transition: background 0.5s ease, color 0.5s ease;
         }
 
-        /* =========================================
-           AESTHETIC SCENIC BACKGROUNDS 
-           ========================================= */
-        
-        /* Day Mode Background (from original text) */
         #bg-art-day {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            z-index: -2;
-            pointer-events: none;
-            transition: opacity 0.6s ease-in-out;
-            opacity: 1;
-            background: 
-                radial-gradient(circle 60px at 85% 15%, rgba(255, 193, 7, 0.25) 0%, transparent 60%),
-                radial-gradient(ellipse 100% 40% at 20% 100%, rgba(129, 199, 132, 0.3) 0%, transparent 100%),
-                radial-gradient(ellipse 120% 50% at 80% 100%, rgba(76, 175, 80, 0.15) 0%, transparent 100%);
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -2;
+            pointer-events: none; transition: opacity 0.6s ease-in-out; opacity: 1;
+            background: radial-gradient(circle 60px at 85% 15%, rgba(255, 193, 7, 0.25) 0%, transparent 60%),
+                        radial-gradient(ellipse 100% 40% at 20% 100%, rgba(129, 199, 132, 0.3) 0%, transparent 100%),
+                        radial-gradient(ellipse 120% 50% at 80% 100%, rgba(76, 175, 80, 0.15) 0%, transparent 100%);
         }
-        body.dark-mode #bg-art-day {
-            opacity: 0;
-        }
-
-        /* Night Mode Background (from provided txt file) */
+        body.dark-mode #bg-art-day { opacity: 0; }
+        
         #bg-art-night {
-            position: fixed;
-            top: 0; left: 0; width: 100vw; height: 100vh;
-            z-index: -1;
-            pointer-events: none;
-            overflow: hidden;
-            opacity: 0;
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -1; pointer-events: none; overflow: hidden; opacity: 0;
             transition: opacity 0.6s ease-in-out;
             background: linear-gradient(180deg, #080f1e 0%, #1c2b42 100%);
         }
-        body.dark-mode #bg-art-night {
-            opacity: 1;
-        }
+        body.dark-mode #bg-art-night { opacity: 1; }
 
-        /* Twinkling Starfield */
-        .stars {
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            opacity: 0;
-            transition: opacity 1.5s ease-in-out;
-            background: 
-                radial-gradient(1.5px 1.5px at 10% 20%, #fff 100%, transparent),
-                radial-gradient(2px 2px at 25% 15%, #fff 100%, transparent),
-                radial-gradient(1px 1px at 40% 30%, #fff 100%, transparent),
-                radial-gradient(2.5px 2.5px at 60% 10%, #fff 100%, transparent),
-                radial-gradient(1px 1px at 80% 25%, #fff 100%, transparent),
-                radial-gradient(1.5px 1.5px at 90% 40%, #fff 100%, transparent),
-                radial-gradient(2px 2px at 30% 45%, #fff 100%, transparent),
-                radial-gradient(1px 1px at 70% 50%, #fff 100%, transparent);
-            pointer-events: none;
-        }
-        body.dark-mode .stars {
-            opacity: 1;
-            animation: twinkle 6s infinite alternate ease-in-out;
-        }
+        .stars { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.5s ease-in-out; background: radial-gradient(1.5px 1.5px at 10% 20%, #fff 100%, transparent), radial-gradient(2px 2px at 25% 15%, #fff 100%, transparent), radial-gradient(1px 1px at 40% 30%, #fff 100%, transparent), radial-gradient(2.5px 2.5px at 60% 10%, #fff 100%, transparent), radial-gradient(1px 1px at 80% 25%, #fff 100%, transparent), radial-gradient(1.5px 1.5px at 90% 40%, #fff 100%, transparent), radial-gradient(2px 2px at 30% 45%, #fff 100%, transparent), radial-gradient(1px 1px at 70% 50%, #fff 100%, transparent); pointer-events: none; }
+        body.dark-mode .stars { opacity: 1; animation: twinkle 6s infinite alternate ease-in-out; }
         @keyframes twinkle { 0% { opacity: 0.6; } 100% { opacity: 1; } }
+        
+        .celestial-body { position: absolute; top: 12%; right: 15%; width: clamp(150px, 20vw, 220px); aspect-ratio: 1/1; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffffff 0%, #e2e8f0 40%, #94a3b8 90%, #64748b 100%); box-shadow: 0 0 60px 20px rgba(255, 255, 255, 0.5), 0 0 140px 50px rgba(100, 150, 255, 0.3), inset -10px -10px 30px rgba(0,0,0,0.2); transform: rotate(-15deg); transition: width 0.5s ease, right 0.5s ease, top 0.5s ease; }
+        
+        .landscape { position: absolute; bottom: 0; left: 0; width: 100%; height: 35vh; pointer-events: none; }
+        .hill { position: absolute; bottom: -30%; border-radius: 50% 50% 0 0; }
+        .hill-back { width: 140%; height: 100%; left: -20%; background: rgba(14, 30, 48, 0.8); }
+        .hill-front { width: 120%; height: 75%; left: -5%; background: rgba(8, 20, 33, 0.9); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
 
-        /* Glowing Moon */
-        .celestial-body {
-            position: absolute;
-            top: 12%; right: 15%;
-            width: clamp(150px, 20vw, 220px);
-            aspect-ratio: 1/1;
-            border-radius: 50%;
-            background: radial-gradient(circle at 35% 35%, #ffffff 0%, #e2e8f0 40%, #94a3b8 90%, #64748b 100%);
-            box-shadow: 0 0 60px 20px rgba(255, 255, 255, 0.5), 0 0 140px 50px rgba(100, 150, 255, 0.3), inset -10px -10px 30px rgba(0,0,0,0.2);
-            transform: rotate(-15deg);
-            transition: width 0.5s ease, right 0.5s ease, top 0.5s ease;
-        }
-
-        /* Smooth Rolling Hills */
-        .landscape {
-            position: absolute;
-            bottom: 0; left: 0; width: 100%; height: 35vh;
-            pointer-events: none;
-        }
-        .hill {
-            position: absolute;
-            bottom: -30%;
-            border-radius: 50% 50% 0 0;
-        }
-        .hill-back {
-            width: 140%; height: 100%;
-            left: -20%;
-            background: rgba(14, 30, 48, 0.8);
-        }
-        .hill-front {
-            width: 120%; height: 75%;
-            left: -5%;
-            background: rgba(8, 20, 33, 0.9);
-            backdrop-filter: blur(5px);
-            -webkit-backdrop-filter: blur(5px);
-        }
-        /* ========================================= */
-
-        /* Day/Night Toggle Button */
-        #theme-toggle {
-            position: fixed;
-            top: 15px;
-            right: 15px;
-            z-index: 1000;
-            background: var(--glass-panel);
-            border: 1px solid var(--glass-border);
-            border-radius: 50%;
-            width: 44px;
-            height: 44px;
-            font-size: 22px;
-            cursor: pointer;
-            backdrop-filter: blur(10px);
-            box-shadow: 0 4px 10px var(--shadow-color);
-            transition: transform 0.3s ease, background 0.3s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
+        #theme-toggle { position: fixed; top: 15px; right: 15px; z-index: 1000; background: var(--glass-panel); border: 1px solid var(--glass-border); border-radius: 50%; width: 44px; height: 44px; font-size: 22px; cursor: pointer; backdrop-filter: blur(10px); box-shadow: 0 4px 10px var(--shadow-color); transition: transform 0.3s ease, background 0.3s ease; display: flex; align-items: center; justify-content: center; }
         #theme-toggle:hover { transform: scale(1.1); }
-
-        /* Content Centering Wrapper */
-        .content-wrapper {
-            width: 100%;
-            max-width: 100%;
-            margin: 0 auto;
-            position: relative;
-            z-index: 10;
-        }
-
-        /* Aesthetic Main Title */
-        .site-title-box {
-            text-align: center;
-            margin-bottom: 15px;
-            padding: 10px;
-        }
-        .site-title {
-            font-size: 26px;
-            font-weight: 900;
-            margin: 0;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            background: linear-gradient(90deg, #00c853, var(--botany-green), #009688, #00c853);
-            background-size: 300% 300%;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            animation: gradientShift 4s ease infinite;
-            filter: drop-shadow(0px 2px 4px var(--shadow-color));
-        }
-
-        /* Highly Dynamic High-Contrast Profile Header */
-        .profile-header {
-            text-align: center;
-            margin-bottom: 20px;
-            padding: 15px;
-            background: var(--glass-panel);
-            backdrop-filter: blur(15px);
-            -webkit-backdrop-filter: blur(15px);
-            border-radius: 18px;
-            border: 1px solid var(--glass-border);
-            box-shadow: 0 8px 32px var(--shadow-color);
-            position: relative;
-            transition: all 0.5s ease;
-        }
         
-        .glow-name {
-            margin: 0;
-            font-size: 24px;
-            font-weight: 900;
-            background: var(--glow-name-bg);
-            background-size: 300% 300%;
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            animation: gradientShift 5s ease infinite reverse;
-            filter: drop-shadow(0px 4px 6px var(--shadow-color));
-        }
-
-        @keyframes gradientShift {
-            0% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-            100% { background-position: 0% 50%; }
-        }
-
-        .glow-college {
-            margin: 8px 0 4px 0;
-            font-size: 15px;
-            font-weight: 800;
-            color: var(--glow-col);
-        }
+        .content-wrapper { width: 100%; max-width: 100%; margin: 0 auto; position: relative; z-index: 10; }
+        .site-title-box { text-align: center; margin-bottom: 15px; padding: 10px; }
+        .site-title { font-size: 26px; font-weight: 900; margin: 0; text-transform: uppercase; letter-spacing: 2px; background: linear-gradient(90deg, #00c853, var(--botany-green), #009688, #00c853); background-size: 300% 300%; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: gradientShift 4s ease infinite; filter: drop-shadow(0px 2px 4px var(--shadow-color)); }
         
-        .glow-dept {
-            margin: 0 0 8px 0;
-            font-size: 13px;
-            font-weight: 700;
-            color: var(--glow-dept);
-            background: var(--glow-dept-bg);
-            display: inline-block;
-            padding: 4px 12px;
-            border-radius: 20px;
-        }
-
+        .profile-header { text-align: center; margin-bottom: 20px; padding: 15px; background: var(--glass-panel); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); border-radius: 18px; border: 1px solid var(--glass-border); box-shadow: 0 8px 32px var(--shadow-color); position: relative; transition: all 0.5s ease; }
+        .glow-name { margin: 0; font-size: 24px; font-weight: 900; background: var(--glow-name-bg); background-size: 300% 300%; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: gradientShift 5s ease infinite reverse; filter: drop-shadow(0px 4px 6px var(--shadow-color)); }
+        @keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+        .glow-college { margin: 8px 0 4px 0; font-size: 15px; font-weight: 800; color: var(--glow-col); }
+        .glow-dept { margin: 0 0 8px 0; font-size: 13px; font-weight: 700; color: var(--glow-dept); background: var(--glow-dept-bg); display: inline-block; padding: 4px 12px; border-radius: 20px; }
         .glow-email { margin: 0; font-size: 12px; font-weight: 700; color: var(--botany-green); }
 
-        /* Glowing Menu Grid */
-        .menu-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin-bottom: 20px;
-            position: relative;
+        /* ✨ PERFECT RESPONSIVE UPLOAD BUTTON ✨ */
+        .upload-wrapper { display: flex; justify-content: center; align-items: center; padding: 10px; margin-bottom: 25px; position: relative; }
+        
+        .auto-upload-btn { 
+            position: relative; 
+            display: flex; 
+            flex-direction: row; 
+            align-items: center; 
+            justify-content: center; 
+            gap: 12px; 
+            width: 100%; 
+            max-width: 480px; 
+            padding: 16px 20px; 
+            background: var(--glow-name-bg); 
+            background-size: 300% 300%; 
+            animation: gradientShift 4s ease infinite alternate; 
+            border-radius: 16px; 
+            border: 2px dashed rgba(255, 255, 255, 0.4); 
+            cursor: pointer; 
+            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s; 
+            box-shadow: 0 5px 25px rgba(0, 190, 80, 0.4); 
+            z-index: 100; 
+            text-align: left;
+            box-sizing: border-box; 
         }
-        .menu-grid button:last-child { grid-column: span 2; }
+        
+        body.dark-mode .auto-upload-btn { border-color: rgba(255,255,255, 0.15); box-shadow: 0 8px 30px rgba(70, 240, 160, 0.35); }
+        .auto-upload-btn:hover { transform: scale(1.02) translateY(-2px); box-shadow: 0 8px 35px rgba(0, 220, 100, 0.6); border-style: solid; }
+        
+        /* Flex constraints for Mobile vs PC perfect wrapping */
+        #pdf-icon-indicator { 
+            font-size: clamp(20px, 6vw, 26px); 
+            flex-shrink: 0; /* Ensures the emoji never crushes down */
+        }
+        #pdf-msg { 
+            font-size: clamp(13px, 3.8vw, 15px); /* Fluid scale adjusts securely against breaks */
+            font-weight: 900; 
+            color: #fff; 
+            letter-spacing: 0.5px;
+            text-shadow: 1px 1px 4px rgba(0,0,0,0.5);
+            line-height: 1.4;
+            flex-grow: 1; /* Pushes flexible spaces comfortably naturally */
+        }
+        
+        .auto-upload-btn input[type="file"] { position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 
-        .nav-btn {
-            background: var(--glass-bg);
-            border: 2px solid var(--nav-border);
-            color: var(--text-main);
-            padding: 14px 8px;
-            border-radius: 14px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            backdrop-filter: blur(10px);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            text-align: center;
-            box-shadow: 0 0 10px var(--shadow-color);
-            position: relative;
-        }
+
+        .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 20px; position: relative; }
+        .menu-grid button:last-child { grid-column: span 2; }
+        .nav-btn { background: var(--glass-bg); border: 2px solid var(--nav-border); color: var(--text-main); padding: 14px 8px; border-radius: 14px; cursor: pointer; transition: all 0.3s ease; backdrop-filter: blur(10px); display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; box-shadow: 0 0 10px var(--shadow-color); position: relative; }
         .nav-btn .phase-title { font-size: 16px; font-weight: 800; color: var(--botany-green); }
         .nav-btn .phase-sub { font-size: 10px; color: var(--text-muted); font-weight: 700; }
-
         .nav-btn:active { transform: scale(0.92); }
-        .nav-btn.active {
-            background: linear-gradient(135deg, #2e7d32 0%, #1b5e20 100%);
-            border-color: #76ff03;
-            box-shadow: 0 0 20px rgba(76, 175, 80, 0.6);
-        }
+        .nav-btn.active { background: linear-gradient(135deg, #2e7d32 0%, #1b5e20 100%); border-color: #76ff03; box-shadow: 0 0 20px rgba(76, 175, 80, 0.6); }
         .nav-btn.active .phase-title, .nav-btn.active .phase-sub { color: #ffffff; }
 
         .calc-section { display: none; }
         .calc-section.active { display: block; animation: fadeIn 0.4s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
 
-        /* Dynamic Glass Table */
-        .glass-table {
-            background: var(--glass-panel);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border-radius: 16px;
-            overflow: hidden;
-            border: 1px solid var(--glass-border);
-            box-shadow: 0 8px 32px var(--shadow-color);
-            margin-bottom: 15px;
-            transition: all 0.5s ease;
-        }
-
-        .subject-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 12px 8px;
-            font-size: 11px;
-            border-bottom: 1px solid var(--row-border);
-            transition: all 0.3s ease;
-        }
+        .glass-table { background: var(--glass-panel); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-radius: 16px; overflow: hidden; border: 1px solid var(--glass-border); box-shadow: 0 8px 32px var(--shadow-color); margin-bottom: 15px; transition: all 0.5s ease; }
+        .subject-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 8px; font-size: 11px; border-bottom: 1px solid var(--row-border); transition: all 0.3s ease; }
         .subject-row:last-child { border-bottom: none; }
-        .subject-row:hover {
-            background: var(--row-hover);
-            transform: scale(1.02);
-            box-shadow: 0 4px 10px var(--shadow-color);
-            z-index: 10;
-            border-radius: 8px;
-        }
-
+        .subject-row:hover { background: var(--row-hover); transform: scale(1.02); box-shadow: 0 4px 10px var(--shadow-color); z-index: 10; border-radius: 8px; }
         .col-code { width: 16%; font-weight: 800; color: var(--botany-green); }
         .col-name { width: 48%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
-        
-        /* Updated dynamic color for credits */
-        .col-cred { 
-            width: 10%; 
-            text-align: center; 
-            font-weight: 800; 
-            color: var(--cred-color); 
-            transition: color 0.5s ease;
-        }
-        
+        .col-cred { width: 10%; text-align: center; font-weight: 800; color: var(--cred-color); transition: color 0.5s ease; }
         .col-grade { width: 26%; }
 
-        .grade-select {
-            width: 100%; padding: 6px; font-size: 12px;
-            border: 1px solid var(--nav-border); border-radius: 6px;
-            background: var(--input-bg); color: var(--text-main); font-weight: 800; outline: none;
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
-            transition: all 0.3s ease;
-        }
+        .grade-select { width: 100%; padding: 6px; font-size: 12px; border: 1px solid var(--nav-border); border-radius: 6px; background: var(--input-bg); color: var(--text-main); font-weight: 800; outline: none; box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); transition: all 0.3s ease; }
         .grade-select:focus { border-color: var(--botany-green); }
 
-        /* Manual Input styling for Tab 5 */
-        .manual-input {
-            width: 80%; padding: 8px 4px; font-size: 14px; font-weight: 900;
-            text-align: center; border: 2px solid var(--nav-border); border-radius: 6px;
-            background: var(--input-bg); color: var(--text-main); transition: all 0.2s;
-        }
+        .manual-input { width: 80%; padding: 8px 4px; font-size: 14px; font-weight: 900; text-align: center; border: 2px solid var(--nav-border); border-radius: 6px; background: var(--input-bg); color: var(--text-main); transition: all 0.2s; }
         .manual-input:focus { border-color: var(--botany-green); box-shadow: 0 0 10px rgba(105, 240, 174, 0.4); outline: none; }
+        .locked-input { background: rgba(0, 0, 0, 0.1); border-color: rgba(0, 0, 0, 0.2); color: var(--text-muted); cursor: not-allowed; }
         
-        .locked-input {
-            background: rgba(0, 0, 0, 0.1); border-color: rgba(0, 0, 0, 0.2);
-            color: var(--text-muted); cursor: not-allowed;
-        }
-
-        /* Dynamic GPA Highlight Badge */
-        .gpa-badge {
-            display: inline-block; padding: 4px 14px; border-radius: 8px; color: white;
-            font-weight: 900; font-size: 20px;
-            background: linear-gradient(135deg, #757575, #9e9e9e); 
-            text-shadow: 1px 1px 3px rgba(0,0,0,0.4);
-            transition: background 0.4s ease, transform 0.2s ease;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-        }
-
-        .result-box {
-            padding: 18px;
-            background: var(--glass-panel);
-            backdrop-filter: blur(15px);
-            border: 1px solid var(--glass-border); 
-            border-radius: 16px;
-            text-align: center; 
-            box-shadow: 0 8px 25px var(--shadow-color);
-            transition: all 0.5s ease;
-        }
+        .gpa-badge { display: inline-block; padding: 4px 14px; border-radius: 8px; color: white; font-weight: 900; font-size: 20px; background: linear-gradient(135deg, #757575, #9e9e9e); text-shadow: 1px 1px 3px rgba(0,0,0,0.4); transition: background 0.4s ease, transform 0.2s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+        .result-box { padding: 18px; background: var(--glass-panel); backdrop-filter: blur(15px); border: 1px solid var(--glass-border); border-radius: 16px; text-align: center; box-shadow: 0 8px 25px var(--shadow-color); transition: all 0.5s ease; }
         .result-box h3 { margin: 8px 0; font-size: 15px; font-weight: 800; display: flex; justify-content: center; align-items: center; gap: 10px;}
-        
-        .header-row {
-            font-weight: 900; background: var(--header-bg) !important;
-            color: var(--text-main); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
-        }
+        .header-row { font-weight: 900; background: var(--header-bg) !important; color: var(--text-main); font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
 
-        .congrats-text {
-            font-weight: 900; font-size: 15px; margin-top: 12px;
-            display: none; animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-            padding: 8px; border-radius: 10px;
-        }
+        .congrats-text { font-weight: 900; font-size: 15px; margin-top: 12px; display: none; animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; padding: 8px; border-radius: 10px; }
         .text-high { color: #d84315; background: rgba(255, 193, 7, 0.2); border: 1px dashed #ff9800; }
         .text-low { color: #1565c0; background: rgba(33, 150, 243, 0.1); border: 1px dashed #2196f3; }
-        
         body.dark-mode .text-high { color: #ffab91; }
         body.dark-mode .text-low { color: #90caf9; }
 
         @keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 
-        /* WIND-BLOWN, SLOW, SMALL LEAVES */
-        .particle {
-            position: fixed;
-            pointer-events: none;
-            z-index: 9999;
-            opacity: 1;
-            filter: drop-shadow(0px 2px 3px rgba(0, 0, 0, 0.4));
-            text-shadow: 0px 0px 3px rgba(0, 0, 0, 0.3); 
-            animation: floatWind ease-in-out forwards;
-        }
-
+        .particle { position: fixed; pointer-events: none; z-index: 9999; opacity: 1; filter: drop-shadow(0px 2px 3px rgba(0, 0, 0, 0.4)); text-shadow: 0px 0px 3px rgba(0, 0, 0, 0.3); animation: floatWind ease-in-out forwards; }
         @keyframes floatWind {
             0% { transform: translate(0px, -10px) rotate(0deg); opacity: 1; }
             20% { transform: translate(25px, 15vh) rotate(45deg); opacity: 1; }
@@ -432,66 +210,30 @@
             100% { transform: translate(0px, 75vh) rotate(225deg); opacity: 0; }
         }
 
-        /* =========================================
-           RESPONSIVE PC & TABLET MEDIA QUERIES
-           ========================================= */
-
+        /* Responsive */
         @media (min-width: 768px) {
-            /* Tablet scale layout tweaks */
-            .content-wrapper {
-                max-width: 720px;
-            }
-            .menu-grid {
-                grid-template-columns: repeat(3, 1fr);
-            }
-            .menu-grid button:last-child { 
-                grid-column: span 3; 
-            }
-            .subject-row {
-                font-size: 13px;
-                padding: 16px 12px;
-            }
-            .grade-select {
-                font-size: 14px;
-                padding: 8px;
-            }
+            .content-wrapper { max-width: 720px; }
+            .menu-grid { grid-template-columns: repeat(3, 1fr); }
+            .menu-grid button:last-child { grid-column: span 3; }
+            .subject-row { font-size: 13px; padding: 16px 12px; }
+            .grade-select { font-size: 14px; padding: 8px; }
         }
-
         @media (min-width: 1024px) {
-            /* PC structural hierarchy */
-            .content-wrapper {
-                max-width: 900px;
-            }
-            /* Consolidate nav buttons into a clean single row */
-            .menu-grid {
-                grid-template-columns: repeat(5, 1fr);
-            }
-            .menu-grid button:last-child { 
-                grid-column: span 1; 
-            }
-            /* Enlarge celestial body on desktop */
-            .celestial-body {
-                width: clamp(250px, 25vw, 400px);
-                top: 8%;
-                right: 8%;
-                box-shadow: 0 0 80px 30px rgba(255, 255, 255, 0.5), 0 0 180px 70px rgba(100, 150, 255, 0.3), inset -10px -10px 30px rgba(0,0,0,0.2);
-            }
-            .site-title {
-                font-size: 32px;
-            }
-            .glow-name {
-                font-size: 28px;
-            }
-            .subject-row {
-                font-size: 14px;
-            }
+            .content-wrapper { max-width: 900px; }
+            .menu-grid { grid-template-columns: repeat(5, 1fr); }
+            .menu-grid button:last-child { grid-column: span 1; }
+            .celestial-body { width: clamp(250px, 25vw, 400px); top: 8%; right: 8%; box-shadow: 0 0 80px 30px rgba(255, 255, 255, 0.5), 0 0 180px 70px rgba(100, 150, 255, 0.3), inset -10px -10px 30px rgba(0,0,0,0.2); }
+            .site-title { font-size: 32px; }
+            .glow-name { font-size: 28px; }
+            .subject-row { font-size: 14px; }
         }
+        
+        .force-text-wrap { white-space: normal !important; text-overflow: clip !important; word-break: break-word !important; }
     </style>
 </head>
-<!-- Set default to dark mode -->
 <body class="dark-mode">
 
-    <!-- Fixed Background Layers -->
+    <!-- Scenic Details-->
     <div id="bg-art-day"></div>
     <div id="bg-art-night">
         <div class="stars"></div>
@@ -502,17 +244,14 @@
         </div>
     </div>
 
-    <!-- Day/Night Toggle Button starts as a Sun icon for Night mode default -->
+    <!-- Theme Adjustments Details-->
     <button id="theme-toggle" onclick="toggleTheme()" aria-label="Toggle Theme">☀️</button>
 
-    <!-- Wrapper to ensure centered clean interface on larger screens -->
     <div class="content-wrapper">
-        <!-- Aesthetic Website Title -->
         <div class="site-title-box" id="site-top">
             <h1 class="site-title">NU Botany CGPA Calculator</h1>
         </div>
 
-        <!-- Upgraded Dynamic Profile Header -->
         <div class="profile-header">
             <h1 class="glow-name">Debashis Sarker</h1>
             <h3 class="glow-college">Govt Azizul Haque College, Bogura</h3>
@@ -520,65 +259,36 @@
             <p class="glow-email">sarkerdebashis2020@gmail.com</p>
         </div>
 
-        <!-- Glowing Option Menu Grid -->
-        <div class="menu-grid">
-            <button class="nav-btn active" onclick="switchTab(1, this, event)">
-                <span class="phase-title">1st Year</span>
-                <span class="phase-sub">🌱 Germination Phase</span>
-            </button>
-            <button class="nav-btn" onclick="switchTab(2, this, event)">
-                <span class="phase-title">2nd Year</span>
-                <span class="phase-sub">🌿 Vegetative Phase</span>
-            </button>
-            <button class="nav-btn" onclick="switchTab(3, this, event)">
-                <span class="phase-title">3rd Year</span>
-                <span class="phase-sub">🍃 Flowering Phase</span>
-            </button>
-            <button class="nav-btn" onclick="switchTab(4, this, event)">
-                <span class="phase-title">4th Year</span>
-                <span class="phase-sub">🌳 Maturity Phase</span>
-            </button>
-            <button class="nav-btn" onclick="switchTab(5, this, event)">
-                <span class="phase-title">Combined CGPA</span>
-                <span class="phase-sub">🔬 Auto & Manual Check</span>
-            </button>
+        <!-- Extract Command Control Interface Box Button-->
+        <div class="upload-wrapper">
+            <label class="auto-upload-btn" title="Easily upload official result to pre-fill magically ✨">
+                <span id="pdf-icon-indicator">📄</span>
+                <span id="pdf-msg">Upload Downloaded PDF to Extract Instantly... 🔮</span>
+                <input type="file" id="pdfFileHandler" accept="application/pdf"> 
+            </label>
         </div>
 
-        <!-- Year Panes -->
+        <!-- Layout Matrix Base Layer Options Component Group-->
+        <div class="menu-grid">
+            <button class="nav-btn active" onclick="switchTab(1, this, event)"><span class="phase-title">1st Year</span><span class="phase-sub">🌱 Germination Phase</span></button>
+            <button class="nav-btn" onclick="switchTab(2, this, event)"><span class="phase-title">2nd Year</span><span class="phase-sub">🌿 Vegetative Phase</span></button>
+            <button class="nav-btn" onclick="switchTab(3, this, event)"><span class="phase-title">3rd Year</span><span class="phase-sub">🍃 Flowering Phase</span></button>
+            <button class="nav-btn" onclick="switchTab(4, this, event)"><span class="phase-title">4th Year</span><span class="phase-sub">🌳 Maturity Phase</span></button>
+            <button class="nav-btn" onclick="switchTab(5, this, event)"><span class="phase-title">Combined CGPA</span><span class="phase-sub">🔬 Auto & Manual Check</span></button>
+        </div>
+
         <div id="container-1" class="calc-section active"></div>
         <div id="container-2" class="calc-section"></div>
         <div id="container-3" class="calc-section"></div>
         <div id="container-4" class="calc-section"></div>
         
-        <!-- Tab 5: Manual Entry Combined CGPA Panel -->
         <div id="container-5" class="calc-section">
             <div class="glass-table">
-                <div class="header-row subject-row">
-                    <div style="width: 48%">Academic Phase</div>
-                    <div style="width: 26%; text-align: center;">Total Cr.</div>
-                    <div style="width: 26%; text-align: center;">Year GPA</div>
-                </div>
-                
-                <div class="subject-row">
-                    <div style="width: 48%; font-weight: 800; font-size:12px;">🌱 1st Yr (Germination)</div>
-                    <div style="width: 26%; text-align: center;"><input type="number" id="man-cr-1" class="manual-input locked-input" value="28" readonly></div>
-                    <div style="width: 26%; text-align: center;"><input type="number" step="0.01" min="0" max="4" id="man-gpa-1" class="manual-input" value="0.00" oninput="calcManualCGPA(true)"></div>
-                </div>
-                <div class="subject-row">
-                    <div style="width: 48%; font-weight: 800; font-size:12px;">🌿 2nd Yr (Vegetative)</div>
-                    <div style="width: 26%; text-align: center;"><input type="number" id="man-cr-2" class="manual-input locked-input" value="28" readonly></div>
-                    <div style="width: 26%; text-align: center;"><input type="number" step="0.01" min="0" max="4" id="man-gpa-2" class="manual-input" value="0.00" oninput="calcManualCGPA(true)"></div>
-                </div>
-                <div class="subject-row">
-                    <div style="width: 48%; font-weight: 800; font-size:12px;">🍃 3rd Yr (Flowering)</div>
-                    <div style="width: 26%; text-align: center;"><input type="number" id="man-cr-3" class="manual-input locked-input" value="32" readonly></div>
-                    <div style="width: 26%; text-align: center;"><input type="number" step="0.01" min="0" max="4" id="man-gpa-3" class="manual-input" value="0.00" oninput="calcManualCGPA(true)"></div>
-                </div>
-                <div class="subject-row">
-                    <div style="width: 48%; font-weight: 800; font-size:12px;">🌳 4th Yr (Maturity)</div>
-                    <div style="width: 26%; text-align: center;"><input type="number" id="man-cr-4" class="manual-input locked-input" value="40" readonly></div>
-                    <div style="width: 26%; text-align: center;"><input type="number" step="0.01" min="0" max="4" id="man-gpa-4" class="manual-input" value="0.00" oninput="calcManualCGPA(true)"></div>
-                </div>
+                <div class="header-row subject-row"><div style="width: 48%">Academic Phase</div><div style="width: 26%; text-align: center;">Total Cr.</div><div style="width: 26%; text-align: center;">Year GPA</div></div>
+                <div class="subject-row"><div style="width: 48%; font-weight: 800; font-size:12px;">🌱 1st Yr (Germination)</div><div style="width: 26%; text-align: center;"><input type="number" id="man-cr-1" class="manual-input locked-input" value="28" readonly></div><div style="width: 26%; text-align: center;"><input type="number" step="0.01" min="0" max="4" id="man-gpa-1" class="manual-input" value="0.00" oninput="calcManualCGPA(true)"></div></div>
+                <div class="subject-row"><div style="width: 48%; font-weight: 800; font-size:12px;">🌿 2nd Yr (Vegetative)</div><div style="width: 26%; text-align: center;"><input type="number" id="man-cr-2" class="manual-input locked-input" value="28" readonly></div><div style="width: 26%; text-align: center;"><input type="number" step="0.01" min="0" max="4" id="man-gpa-2" class="manual-input" value="0.00" oninput="calcManualCGPA(true)"></div></div>
+                <div class="subject-row"><div style="width: 48%; font-weight: 800; font-size:12px;">🍃 3rd Yr (Flowering)</div><div style="width: 26%; text-align: center;"><input type="number" id="man-cr-3" class="manual-input locked-input" value="32" readonly></div><div style="width: 26%; text-align: center;"><input type="number" step="0.01" min="0" max="4" id="man-gpa-3" class="manual-input" value="0.00" oninput="calcManualCGPA(true)"></div></div>
+                <div class="subject-row"><div style="width: 48%; font-weight: 800; font-size:12px;">🌳 4th Yr (Maturity)</div><div style="width: 26%; text-align: center;"><input type="number" id="man-cr-4" class="manual-input locked-input" value="40" readonly></div><div style="width: 26%; text-align: center;"><input type="number" step="0.01" min="0" max="4" id="man-gpa-4" class="manual-input" value="0.00" oninput="calcManualCGPA(true)"></div></div>
             </div>
 
             <div class="result-box">
@@ -587,23 +297,40 @@
                 <div id="congrats-5" class="congrats-text text-high"></div>
             </div>
         </div>
-    </div> <!-- End of content-wrapper -->
+
+        <!-- NEW EXTRACTED STUDENT INFORMATION CARD - REMAINS GLOABBALLY DOWNSIDE 
+             Directly perfectly hidden beneath whichever calculations window is dynamically accessed logically! -->
+        <div id="dynamic-student-info" style="display: none; animation: fadeIn 0.6s ease; margin-top: 18px; margin-bottom: 25px;">
+            <div class="glass-table">
+                <div class="header-row subject-row" style="justify-content: center; background: rgba(0, 150, 136, 0.25) !important;">
+                    <span style="font-size: 13px; font-weight: 900; letter-spacing: 1px;">🎓 Validated Output Extraction Record Match Found!</span>
+                </div>
+                <div class="subject-row">
+                    <div class="col-code" style="width: 28%; text-transform: uppercase;">Scan Name</div>
+                    <div id="ext-name" class="col-name" style="width: 72%; text-align: right; font-size: 15px; font-weight: 900; color:var(--text-main);">-</div>
+                </div>
+                <div class="subject-row">
+                    <div class="col-code" style="width: 28%; text-transform: uppercase;">Institute Details</div>
+                    <div id="ext-col" class="col-name force-text-wrap" style="width: 72%; text-align: right; line-height: 1.4; color:var(--botany-green); font-weight:800;">-</div>
+                </div>
+                <div class="subject-row">
+                    <div class="col-code" style="width: 28%; text-transform: uppercase;">NU Session (Year)</div>
+                    <div id="ext-ses" class="col-name force-text-wrap" style="width: 72%; text-align: right; font-weight:900; color:var(--cred-color);">-</div>
+                </div>
+            </div>
+        </div>
+
+    </div> <!-- End contents body wrapper bounds elements system mappings perfectly-->
 
     <script>
-        // -- Theme Toggle Logic --
         function toggleTheme() {
             document.body.classList.toggle('dark-mode');
             const btn = document.getElementById('theme-toggle');
-            if(document.body.classList.contains('dark-mode')) {
-                btn.innerText = '☀️'; // Change icon to Sun when in Night mode
-            } else {
-                btn.innerText = '🌙'; // Change icon to Moon when in Day mode
-            }
+            if(document.body.classList.contains('dark-mode')) btn.innerText = '☀️';
+            else btn.innerText = '🌙';
         }
 
-        // -- Magic Particles Engine --
         const emojis = ['🍃', '🌿'];
-        
         function spawnParticle(x, y) {
             const particle = document.createElement('div');
             particle.innerText = emojis[Math.floor(Math.random() * emojis.length)];
@@ -612,12 +339,8 @@
             const offsetX = (Math.random() * 30) - 15;
             particle.style.left = (x + offsetX) + 'px';
             particle.style.top = y + 'px';
-            
-            // Tiny leaves
             const size = 12 + Math.random() * 6; 
             particle.style.fontSize = size + 'px';
-            
-            // Very slow falling duration (6 to 10 seconds)
             const duration = 6 + Math.random() * 4; 
             particle.style.animationDuration = duration + 's';
             
@@ -627,63 +350,16 @@
 
         function dropLeavesMinimal(x, y) {
             const count = Math.floor(Math.random() * 2) + 2; 
-            for(let i=0; i<count; i++) {
-                setTimeout(() => spawnParticle(x, y), i * 400); 
-            }
+            for(let i=0; i<count; i++) setTimeout(() => spawnParticle(x, y), i * 400); 
         }
 
-        // -- Academic Calculation Engine --
-        const gradePoints = {
-            "A+": 4.00, "A": 3.75, "A-": 3.50, 
-            "B+": 3.25, "B": 3.00, "B-": 2.75, 
-            "C+": 2.50, "C": 2.25, "D": 2.00, "F": 0.00
-        };
-
+        // --- Core Static Dictionary Configurations Matrix Map System Calculations --
+        const gradePoints = { "A+": 4.00, "A": 3.75, "A-": 3.50, "B+": 3.25, "B": 3.00, "B-": 2.75, "C+": 2.50, "C": 2.25, "D": 2.00, "F": 0.00 };
         const subjects = {
-            1: [
-                {code: "211501", name: "History of Independent Bangladesh", credit: 4},
-                {code: "212807", name: "Chemistry-I", credit: 4},
-                {code: "212808", name: "Chemistry-I Practical", credit: 2},
-                {code: "213001", name: "Microbiology", credit: 3},
-                {code: "213003", name: "Mycology", credit: 3},
-                {code: "213005", name: "Phycology", credit: 3},
-                {code: "213006", name: "Practical-I", credit: 3},
-                {code: "213105", name: "Zoology-I", credit: 4},
-                {code: "213106", name: "Zoology-I Practical", credit: 2}
-            ],
-            2: [
-                {code: "221109", name: "English (Compulsory)", credit: 0, passFail: true},
-                {code: "222807", name: "General Chemistry-II", credit: 4},
-                {code: "222809", name: "Environmental Chemistry", credit: 2},
-                {code: "223001", name: "Higher Cryptogams", credit: 4},
-                {code: "223003", name: "Taxonomy of Angiosperms", credit: 4},
-                {code: "223005", name: "Plant Anatomy and Embryology", credit: 4},
-                {code: "223006", name: "Practical- II", credit: 4},
-                {code: "223107", name: "Zoology- II", credit: 4},
-                {code: "223108", name: "Zoology Practical- II", credit: 2}
-            ],
-            3: [
-                {code: "233001", name: "GYMNOSPERM, PALEOBOTANY", credit: 4},
-                {code: "233003", name: "PLANT PHYSIOLOGY", credit: 4},
-                {code: "233005", name: "PLANT BIOCHEMISTRY", credit: 4},
-                {code: "233007", name: "ECOLOGY & ENVIRONMENT", credit: 4},
-                {code: "233009", name: "PLANT PATHOLOGY", credit: 4},
-                {code: "233011", name: "CYTOLOGY & CYTOGENETICS", credit: 4},
-                {code: "233013", name: "GENETICS", credit: 4},
-                {code: "233014", name: "PRACTICAL-III", credit: 4}
-            ],
-            4: [
-                {code: "243001", name: "AGRONOMY & HORTICULTURE", credit: 4},
-                {code: "243003", name: "ECONOMIC BOTANY", credit: 4},
-                {code: "243005", name: "LIMNOLOGY & AQUACULTURE", credit: 4},
-                {code: "243007", name: "BIODIVERSITY & EVOLUTION", credit: 4},
-                {code: "243009", name: "PLANT BREEDING", credit: 4},
-                {code: "243011", name: "MOLECULAR BIOLOGY", credit: 4},
-                {code: "243013", name: "BIOSTATISTICS", credit: 4},
-                {code: "243015", name: "BIOTECHNOLOGY", credit: 4},
-                {code: "243016", name: "PRACTICAL PAPER-IV", credit: 4},
-                {code: "243018", name: "VIVA-VOCE", credit: 4}
-            ]
+            1: [ {code: "211501", name: "History of Independent Bangladesh", credit: 4}, {code: "212807", name: "Chemistry-I", credit: 4}, {code: "212808", name: "Chemistry-I Practical", credit: 2}, {code: "213001", name: "Microbiology", credit: 3}, {code: "213003", name: "Mycology", credit: 3}, {code: "213005", name: "Phycology", credit: 3}, {code: "213006", name: "Practical-I", credit: 3}, {code: "213105", name: "Zoology-I", credit: 4}, {code: "213106", name: "Zoology-I Practical", credit: 2} ],
+            2: [ {code: "221109", name: "English (Compulsory)", credit: 0, passFail: true}, {code: "222807", name: "General Chemistry-II", credit: 4}, {code: "222809", name: "Environmental Chemistry", credit: 2}, {code: "223001", name: "Higher Cryptogams", credit: 4}, {code: "223003", name: "Taxonomy of Angiosperms", credit: 4}, {code: "223005", name: "Plant Anatomy and Embryology", credit: 4}, {code: "223006", name: "Practical- II", credit: 4}, {code: "223107", name: "Zoology- II", credit: 4}, {code: "223108", name: "Zoology Practical- II", credit: 2} ],
+            3: [ {code: "233001", name: "GYMNOSPERM, PALEOBOTANY", credit: 4}, {code: "233003", name: "PLANT PHYSIOLOGY", credit: 4}, {code: "233005", name: "PLANT BIOCHEMISTRY", credit: 4}, {code: "233007", name: "ECOLOGY & ENVIRONMENT", credit: 4}, {code: "233009", name: "PLANT PATHOLOGY", credit: 4}, {code: "233011", name: "CYTOLOGY & CYTOGENETICS", credit: 4}, {code: "233013", name: "GENETICS", credit: 4}, {code: "233014", name: "PRACTICAL-III", credit: 4} ],
+            4: [ {code: "243001", name: "AGRONOMY & HORTICULTURE", credit: 4}, {code: "243003", name: "ECONOMIC BOTANY", credit: 4}, {code: "243005", name: "LIMNOLOGY & AQUACULTURE", credit: 4}, {code: "243007", name: "BIODIVERSITY & EVOLUTION", credit: 4}, {code: "243009", name: "PLANT BREEDING", credit: 4}, {code: "243011", name: "MOLECULAR BIOLOGY", credit: 4}, {code: "243013", name: "BIOSTATISTICS", credit: 4}, {code: "243015", name: "BIOTECHNOLOGY", credit: 4}, {code: "243016", name: "PRACTICAL PAPER-IV", credit: 4}, {code: "243018", name: "VIVA-VOCE", credit: 4} ]
         };
 
         function getGpaColor(gpa) {
@@ -705,76 +381,45 @@
         function renderYearTables() {
             for (let year = 1; year <= 4; year++) {
                 let html = `<div class="glass-table">`;
-                html += `<div class="header-row subject-row">
-                            <div class="col-code">Code</div>
-                            <div class="col-name">Subject</div>
-                            <div class="col-cred">Cr.</div>
-                            <div class="col-grade">Grade</div>
-                         </div>`;
-                
+                html += `<div class="header-row subject-row"><div class="col-code">Code</div><div class="col-name">Subject</div><div class="col-cred">Cr.</div><div class="col-grade">Grade</div></div>`;
                 subjects[year].forEach((sub, index) => {
-                    html += `
-                        <div class="subject-row">
-                            <div class="col-code">${sub.code}</div>
-                            <div class="col-name">${sub.name}</div>
-                            <div class="col-cred">${sub.credit}</div>
-                            <div class="col-grade">
-                                <select class="grade-select" id="y${year}-s${index}" onchange="calculateGPA(${year}, event)">
-                                    ${generateGradeOptions(sub.passFail)}
-                                </select>
-                            </div>
-                        </div>
-                    `;
+                    html += `<div class="subject-row">
+                                <div class="col-code">${sub.code}</div><div class="col-name">${sub.name}</div><div class="col-cred">${sub.credit}</div>
+                                <div class="col-grade"><select class="grade-select" id="y${year}-s${index}" onchange="calculateGPA(${year}, event)">${generateGradeOptions(sub.passFail)}</select></div>
+                             </div>`;
                 });
-                
-                html += `</div>
-                         <div class="result-box">
-                             <h3>Credits Evaluated: <span id="y${year}-credits" style="color: var(--botany-green); font-size: 18px;">0</span> / ${getTotalCredits(year)}</h3>
-                             <h3>Year ${year} GPA = <span id="y${year}-gpa" class="gpa-badge">0.00</span></h3>
-                             <div id="congrats-${year}"></div>
-                         </div>`;
-                
+                html += `</div><div class="result-box"><h3>Credits Evaluated: <span id="y${year}-credits" style="color: var(--botany-green); font-size: 18px;">0</span> / ${getTotalCredits(year)}</h3>
+                             <h3>Year ${year} GPA = <span id="y${year}-gpa" class="gpa-badge">0.00</span></h3><div id="congrats-${year}"></div></div>`;
                 document.getElementById(`container-${year}`).innerHTML = html;
             }
         }
-
         function getTotalCredits(year) { return subjects[year].reduce((sum, sub) => sum + sub.credit, 0); }
 
         function displayMotivation(elementId, gpaValue) {
             let msgEl = document.getElementById(elementId);
             msgEl.style.display = "block";
-            
-            if (gpaValue >= 3.00) {
-                msgEl.innerHTML = "🎉 Excellent! A beautiful bloom! 🌺";
-                msgEl.className = "congrats-text text-high";
-            } else if (gpaValue > 0) {
-                msgEl.innerHTML = "🌱 Every deep root takes time to grow! Keep pushing! 💪";
-                msgEl.className = "congrats-text text-low";
-            } else {
-                msgEl.style.display = "none";
-            }
+            if (gpaValue >= 3.00) { msgEl.innerHTML = "🎉 Excellent! A beautiful bloom! 🌺"; msgEl.className = "congrats-text text-high"; }
+            else if (gpaValue > 0) { msgEl.innerHTML = "🌱 Every deep root takes time to grow! Keep pushing! 💪"; msgEl.className = "congrats-text text-low"; }
+            else { msgEl.style.display = "none"; }
         }
 
         function calculateGPA(year, event) {
             let totalPoints = 0, earnedCredits = 0, attemptedCredits = 0;
-
             subjects[year].forEach((sub, index) => {
                 let grade = document.getElementById(`y${year}-s${index}`).value;
                 if (grade && !sub.passFail) {
                     attemptedCredits += sub.credit;
                     let point = gradePoints[grade];
                     totalPoints += (point * sub.credit);
-                    if (grade !== "F") { earnedCredits += sub.credit; }
+                    if (grade !== "F") earnedCredits += sub.credit;
                 }
             });
 
             let numGpa = attemptedCredits > 0 ? (totalPoints / attemptedCredits) : 0;
             if (numGpa > 4.00) numGpa = 4.00;
-            
             let gpaStr = numGpa > 0 ? numGpa.toFixed(2) : "0.00";
             
             document.getElementById(`y${year}-credits`).innerText = earnedCredits;
-            
             let gpaBadge = document.getElementById(`y${year}-gpa`);
             gpaBadge.innerText = gpaStr;
             gpaBadge.style.background = getGpaColor(numGpa);
@@ -782,23 +427,18 @@
             setTimeout(() => { gpaBadge.style.transform = "scale(1)"; }, 250);
 
             displayMotivation(`congrats-${year}`, numGpa);
-
-            if (event && numGpa > 0) {
-                dropLeavesMinimal(event.clientX, event.clientY);
-            }
-
+            if (event && numGpa > 0) dropLeavesMinimal(event.clientX, event.clientY);
+            
             if(attemptedCredits > 0) document.getElementById(`man-gpa-${year}`).value = gpaStr;
             calcManualCGPA(false); 
         }
 
         function calcManualCGPA(dropFromInput = false) {
             let totalOverallPoints = 0, totalOverallCredits = 0;
-
             for(let i=1; i<=4; i++){
                 let cr = parseFloat(document.getElementById(`man-cr-${i}`).value) || 0;
                 let gpaInput = document.getElementById(`man-gpa-${i}`);
                 let gpa = parseFloat(gpaInput.value) || 0;
-                
                 if (gpa > 4.00) { gpa = 4.00; gpaInput.value = "4.00"; }
                 if (gpa < 0) { gpa = 0.00; gpaInput.value = "0.00"; }
                 
@@ -807,16 +447,13 @@
                     totalOverallPoints += (gpa * cr);
                 }
             }
-            
             let finalCgpaNum = totalOverallCredits > 0 ? (totalOverallPoints / totalOverallCredits) : 0;
             if (finalCgpaNum > 4.00) finalCgpaNum = 4.00;
-            
             let cgpaBadge = document.getElementById("final-cgpa");
             cgpaBadge.innerText = finalCgpaNum > 0 ? finalCgpaNum.toFixed(2) : "0.00";
             cgpaBadge.style.background = getGpaColor(finalCgpaNum); 
-            
             displayMotivation("congrats-5", finalCgpaNum);
-
+            
             if(finalCgpaNum > 0 && dropFromInput) {
                 let rect = cgpaBadge.getBoundingClientRect();
                 dropLeavesMinimal(rect.left + (rect.width / 2), rect.top + window.scrollY);
@@ -828,7 +465,6 @@
                 let rect = element.getBoundingClientRect();
                 dropLeavesMinimal(rect.left + rect.width / 2, rect.top + window.scrollY + 10);
             }
-
             let buttons = document.querySelectorAll('.nav-btn');
             buttons.forEach(btn => btn.classList.remove('active'));
             element.classList.add('active');
@@ -839,6 +475,122 @@
             if (tabId === 5) calcManualCGPA(false);
         }
 
+        // ==============================================================
+        // ==== PDF DATA EXTRACTION ENGINE PROCESS WITH BIO PARSING ====
+        // ==============================================================
+        function sanitizeTextMatchGrade(strText, mapPass) {
+            let keyCheck = strText.toUpperCase().replace(/[^A-Z\+\-]/g, '');
+            if(['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'D'].includes(keyCheck)) return keyCheck;
+            if(keyCheck === 'F' || keyCheck === 'FAIL' || keyCheck === 'ABSENT' || keyCheck === 'ABS') return mapPass ? 'FAIL' : 'F';
+            if(keyCheck === 'PASS' || keyCheck === 'P') return mapPass ? 'PASS' : null;
+            return null;
+        }
+
+        document.getElementById('pdfFileHandler').addEventListener('change', async function(ev){
+            const file = ev.target.files[0];
+            if(!file) return;
+
+            const updateBtnHTML = (txt, emoji) => {
+                document.getElementById('pdf-msg').innerText = txt;
+                document.getElementById('pdf-icon-indicator').innerText = emoji;
+            };
+
+            updateBtnHTML("Extracting Data Engine Running...", "🔄");
+            
+            const localArrayLoader = new FileReader();
+            localArrayLoader.onload = async function(docEvt) {
+                try {
+                    const bufferArr = new Uint8Array(docEvt.target.result);
+                    const coreSystemReader = await pdfjsLib.getDocument(bufferArr).promise;
+                    
+                    let stringsCompiledLayout = [];
+                    for(let pc = 1; pc <= coreSystemReader.numPages; pc++){
+                        let extractedPgContent = await coreSystemReader.getPage(pc);
+                        let extractedTextContextLayer = await extractedPgContent.getTextContent();
+                        
+                        extractedTextContextLayer.items.forEach(docSpanObj => {
+                            if(docSpanObj.str.trim()) stringsCompiledLayout.push(docSpanObj.str.trim());
+                        });
+                    }
+                    
+                    let completeLineTokensStr = stringsCompiledLayout.join(" ").split(/\s+/);
+                    let foundAnyMatchOverallCheck = false;
+                    let targetRoutedPanelIndicated;
+
+                    // Match Target Codes Logic Sequence Block Perfectly!
+                    for(let mappingSysCodeIndexLevel = 1; mappingSysCodeIndexLevel <= 4; mappingSysCodeIndexLevel++){
+                        let matchedOnThisLevelTabFound = false;
+
+                        subjects[mappingSysCodeIndexLevel].forEach((sRecord, iterationIndicies) => {
+                           let codeOffsetPointerSearchRef = completeLineTokensStr.indexOf(sRecord.code);
+                           if(codeOffsetPointerSearchRef !== -1) {
+                               for(let lookheadScopeSystemTrackerOffsetIndexFlow = 1; 
+                                   lookheadScopeSystemTrackerOffsetIndexFlow <= 20 
+                                   && (codeOffsetPointerSearchRef+lookheadScopeSystemTrackerOffsetIndexFlow) < completeLineTokensStr.length; 
+                                   lookheadScopeSystemTrackerOffsetIndexFlow++) 
+                               {
+                                   let pointerExtractedFocusTargetSystemStr = completeLineTokensStr[codeOffsetPointerSearchRef + lookheadScopeSystemTrackerOffsetIndexFlow];
+                                   if(/^\d{6}$/.test(pointerExtractedFocusTargetSystemStr)) break;
+                                   
+                                   let extractedCleanLevelOutputValidatedStringFormat = sanitizeTextMatchGrade(pointerExtractedFocusTargetSystemStr, sRecord.passFail);
+                                   if(extractedCleanLevelOutputValidatedStringFormat) {
+                                       document.getElementById(`y${mappingSysCodeIndexLevel}-s${iterationIndicies}`).value = extractedCleanLevelOutputValidatedStringFormat;
+                                       matchedOnThisLevelTabFound = true;
+                                       foundAnyMatchOverallCheck = true;
+                                       break; 
+                                   }
+                               }
+                           }
+                        });
+
+                        if(matchedOnThisLevelTabFound) {
+                            calculateGPA(mappingSysCodeIndexLevel, null);
+                            if(!targetRoutedPanelIndicated) targetRoutedPanelIndicated = mappingSysCodeIndexLevel; 
+                        }
+                    }
+
+                    if(foundAnyMatchOverallCheck) {
+                        updateBtnHTML("Results Beautifully Imported Properly!", "✅");
+                        for(let particleDopsConfettiLoopArrayIdxSeqLogic = 0; particleDopsConfettiLoopArrayIdxSeqLogic < 18; particleDopsConfettiLoopArrayIdxSeqLogic++){
+                            setTimeout(()=> spawnParticle(Math.random()*window.innerWidth, -40), particleDopsConfettiLoopArrayIdxSeqLogic*125);
+                        }
+
+                        // BIO DETAILS METADATA IDENTIFICATION SCRAPER & DISPLAY TARGET COMPONENT
+                        let concatenatedSpacingPdfBlockExtractionMapFullBodySpaceBufferMapSequenceSystemStrBlockMatchReadyStringBody = stringsCompiledLayout.join(" ");
+                        let searchMetaNameRegexSystemOutputMappedRecordBufferBlockScopeMatchGroupArraySetDataStr = concatenatedSpacingPdfBlockExtractionMapFullBodySpaceBufferMapSequenceSystemStrBlockMatchReadyStringBody.match(/Name of Student\s+(.*?)\s+(?:Father|Mother|College)/i);
+                        let searchMetaCollSystemArrayObjectMatchExtractorMappedGroupMapCodeFormatBlockTargetRecord = concatenatedSpacingPdfBlockExtractionMapFullBodySpaceBufferMapSequenceSystemStrBlockMatchReadyStringBody.match(/College\s+(.*?)\s+Session/i);
+                        let searchSessionSystemTokenRefGroupMappingSysObjPointerValExtStringStrTokenIdStringBlockGroupExtractedOutputSetResultOutputMapObjVarTokenTargetDataSysCheckPointerBlockExtractedCodeExtBlockStrSystemLevelPointerVarValueStrOut = concatenatedSpacingPdfBlockExtractionMapFullBodySpaceBufferMapSequenceSystemStrBlockMatchReadyStringBody.match(/Session\s+([\w\d\-]+)/i);
+                        let searchedDocumentOfficialYearRegexMatchCodeBlockTargetMappedResultObjectReturnBodySetOutputValidationFormatFormatTokenYearBlockRegexTargetMatchExtDataStringPointerObjectExtArrOutObjCheckMappingStringTargetOutputObjOutput = concatenatedSpacingPdfBlockExtractionMapFullBodySpaceBufferMapSequenceSystemStrBlockMatchReadyStringBody.match(/Examination\s*-\s*(\d{4})/i);
+
+                        if(searchMetaNameRegexSystemOutputMappedRecordBufferBlockScopeMatchGroupArraySetDataStr && searchMetaNameRegexSystemOutputMappedRecordBufferBlockScopeMatchGroupArraySetDataStr[1]) document.getElementById("ext-name").innerText = searchMetaNameRegexSystemOutputMappedRecordBufferBlockScopeMatchGroupArraySetDataStr[1].trim();
+                        if(searchMetaCollSystemArrayObjectMatchExtractorMappedGroupMapCodeFormatBlockTargetRecord && searchMetaCollSystemArrayObjectMatchExtractorMappedGroupMapCodeFormatBlockTargetRecord[1]) document.getElementById("ext-col").innerText = searchMetaCollSystemArrayObjectMatchExtractorMappedGroupMapCodeFormatBlockTargetRecord[1].trim();
+                        
+                        let finalizedExtractTokenSessionIDFormatExtRefOutRefFormatValidatedPointerArrStringMapStrCode = (searchSessionSystemTokenRefGroupMappingSysObjPointerValExtStringStrTokenIdStringBlockGroupExtractedOutputSetResultOutputMapObjVarTokenTargetDataSysCheckPointerBlockExtractedCodeExtBlockStrSystemLevelPointerVarValueStrOut && searchSessionSystemTokenRefGroupMappingSysObjPointerValExtStringStrTokenIdStringBlockGroupExtractedOutputSetResultOutputMapObjVarTokenTargetDataSysCheckPointerBlockExtractedCodeExtBlockStrSystemLevelPointerVarValueStrOut[1]) ? searchSessionSystemTokenRefGroupMappingSysObjPointerValExtStringStrTokenIdStringBlockGroupExtractedOutputSetResultOutputMapObjVarTokenTargetDataSysCheckPointerBlockExtractedCodeExtBlockStrSystemLevelPointerVarValueStrOut[1].trim() : "Unknown Session Code Mapping Result Extractor Mismatch";
+                        let finalizedCalculatedMappedFormatValidationExaminationPassedIDValidatedRecordMappingMatchVarReturnObject = (searchedDocumentOfficialYearRegexMatchCodeBlockTargetMappedResultObjectReturnBodySetOutputValidationFormatFormatTokenYearBlockRegexTargetMatchExtDataStringPointerObjectExtArrOutObjCheckMappingStringTargetOutputObjOutput && searchedDocumentOfficialYearRegexMatchCodeBlockTargetMappedResultObjectReturnBodySetOutputValidationFormatFormatTokenYearBlockRegexTargetMatchExtDataStringPointerObjectExtArrOutObjCheckMappingStringTargetOutputObjOutput[1]) ? searchedDocumentOfficialYearRegexMatchCodeBlockTargetMappedResultObjectReturnBodySetOutputValidationFormatFormatTokenYearBlockRegexTargetMatchExtDataStringPointerObjectExtArrOutObjCheckMappingStringTargetOutputObjOutput[1].trim() : "--";
+                        
+                        document.getElementById("ext-ses").innerText = `${finalizedExtractTokenSessionIDFormatExtRefOutRefFormatValidatedPointerArrStringMapStrCode} (Passed Form Validation Exam Set Output : ${finalizedCalculatedMappedFormatValidationExaminationPassedIDValidatedRecordMappingMatchVarReturnObject})`;
+
+                        // Smoothly Reveal Hidden Formatted Elements Component System Group 
+                        document.getElementById("dynamic-student-info").style.display = "block";
+
+                        const mappingPanelRoutedDisplayTargetButtonSystemReference = document.querySelectorAll('.nav-btn');
+                        switchTab(targetRoutedPanelIndicated, mappingPanelRoutedDisplayTargetButtonSystemReference[targetRoutedPanelIndicated-1], null);
+                    } else {
+                        updateBtnHTML("Error! Ensure Target PDF correlates Nu Format mappings!", "❌");
+                    }
+                    
+                } catch(failureErrorCatchedTargetStreamDisplayLoggerEventObjectReferenceExceptionTargetFormatLogObjectPointerEventOutputAlertFormatLogPointerTargetFormatExtTraceCodeFailSystemCheckSystemOutObjSysErrLogCatSystemCodeRefOut) {
+                     updateBtnHTML("File Reading Error Detected", "⚠️");
+                     console.error(failureErrorCatchedTargetStreamDisplayLoggerEventObjectReferenceExceptionTargetFormatLogObjectPointerEventOutputAlertFormatLogPointerTargetFormatExtTraceCodeFailSystemCheckSystemOutObjSysErrLogCatSystemCodeRefOut);
+                } finally {
+                    setTimeout(()=> updateBtnHTML("Upload Downloaded PDF to Extract Instantly... 🔮", "📄"), 4500);
+                    ev.target.value = ''; // resets input properly flawlessly without cache overlapping buffer overflow logic conflicts correctly format 
+                }
+            };
+            localArrayLoader.readAsArrayBuffer(file);
+        });
+
+        // Instantiate
         renderYearTables();
     </script>
 </body>
